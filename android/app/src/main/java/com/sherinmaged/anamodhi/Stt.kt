@@ -105,6 +105,7 @@ object VoskStt {
                 model.close()
             }
         } catch (e: Exception) {
+            DiagLog.log(ctx, "فشل التفريغ: ${e.message ?: "خطأ غير معروف"}")
             SttResult(false, "", 0, seconds,
                 "فشل التفريغ: ${e.message ?: "خطأ غير معروف"}")
         }
@@ -130,6 +131,7 @@ object ModelDownloader {
     ) {
         if (downloading) return
         downloading = true
+        DiagLog.log(ctx, "بدء تنزيل نموذج التعرف العربي")
         Thread({
             try {
                 val tmp = File(ctx.cacheDir, "vosk-model.zip")
@@ -159,6 +161,7 @@ object ModelDownloader {
                             continue
                         }
                         if (code != 200 && code != 206) {
+                            DiagLog.log(ctx, "خادم النموذج أجاب برمز $code")
                             throw RuntimeException("الخادم أجاب برمز $code")
                         }
                         val append = code == 206 && existing > 0
@@ -196,6 +199,7 @@ object ModelDownloader {
                         // انقطع قبل الاكتمال: نعيد المحاولة ونستكمل من نفس المكان.
                     } catch (e: Exception) {
                         lastError = e.message ?: "خطأ غير معروف"
+                        DiagLog.log(ctx, "انقطع تنزيل النموذج (محاولة $attempt): $lastError")
                         try { Thread.sleep(1500) } catch (_: Exception) {}
                     }
                 }
@@ -215,9 +219,12 @@ object ModelDownloader {
                 }
                 tmp.delete()
                 val ok = VoskStt.available(ctx)
+                DiagLog.log(ctx, if (ok) "اكتمل تنزيل النموذج وتثبيته"
+                else "فُكّ ضغط النموذج لكن بنيته غير متوقعة")
                 onDone(ok, if (ok) "اكتمل تثبيت نموذج التعرف العربي."
                 else "فُكّ الضغط لكن بنية النموذج غير متوقعة.")
             } catch (e: Exception) {
+                DiagLog.log(ctx, "فشل تنزيل النموذج نهائياً: ${e.message ?: "خطأ غير معروف"}")
                 onDone(false, "تعذّر تنزيل النموذج: ${e.message ?: "خطأ غير معروف"}. " +
                     "يمكن وضع مجلد النموذج يدوياً كما في README.")
             } finally {

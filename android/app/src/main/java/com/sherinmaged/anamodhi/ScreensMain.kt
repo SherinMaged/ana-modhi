@@ -1,6 +1,10 @@
 // الشاشات الرئيسية: الرئيسية، دليل المذيع، الإعدادات، التعليمات، النتيجة.
 package com.sherinmaged.anamodhi
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.text.InputType
 import android.view.View
 import android.widget.CheckBox
@@ -196,6 +200,36 @@ fun MainActivity.pageSettings(): View {
         prog.save(this)
         playSound("end")
         announce("تم تصفير نجوم التحديات")
+    })
+
+    // التشخيص: تقرير عربي بسيط بالحالة التقنية يُنسخ أو يُشارك عند حدوث مشكلة.
+    lay.addView(label("التشخيص", 13f, true))
+    lay.addView(label("إذا حدثت مشكلة، انسخ التشخيص وأرسله لنا على واتساب لنفهم المشكلة ونرسل لك التحديث المناسب.",
+        12f, false, col.muted))
+    lay.addView(button("نسخ التشخيص", "primary",
+        desc = "ينسخ تقرير التشخيص كاملاً لتلصقه في رسالة واتساب") {
+        val report = Diagnostics.collect(this, prog, speech)
+        try {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("تشخيص أنا مذيع", report))
+            DiagLog.log(this, "نُسخ تقرير التشخيص إلى الحافظة")
+            announce("نُسخ التشخيص. افتح واتساب والصقه في الرسالة.")
+        } catch (e: Exception) {
+            announce("تعذّر النسخ. جرّب زر مشاركة التشخيص.")
+        }
+    })
+    lay.addView(button("مشاركة التشخيص", "neutral",
+        desc = "يفتح قائمة المشاركة لإرسال تقرير التشخيص عبر واتساب أو غيره") {
+        val report = Diagnostics.collect(this, prog, speech)
+        try {
+            val send = Intent(Intent.ACTION_SEND)
+            send.type = "text/plain"
+            send.putExtra(Intent.EXTRA_TEXT, report)
+            DiagLog.log(this, "فُتحت قائمة مشاركة تقرير التشخيص")
+            startActivity(Intent.createChooser(send, "مشاركة التشخيص"))
+        } catch (e: Exception) {
+            announce("تعذّرت المشاركة. جرّب زر نسخ التشخيص.")
+        }
     })
     lay.addView(label("الإعدادات والنجوم تُحفظ على جهازك.", 12f, false, col.muted))
     scroll.tag = "عدّل ثم اضغط حفظ الإعدادات."

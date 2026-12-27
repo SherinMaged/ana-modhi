@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prog = Progress.load(this)
+        DiagLog.log(this, "تشغيل التطبيق")
         col = THEMES[prog.theme] ?: THEMES.getValue("light")
         speech = SpeechManager(this)
         speech.rate = prog.rate

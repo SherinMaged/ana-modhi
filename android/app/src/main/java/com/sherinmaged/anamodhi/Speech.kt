@@ -43,6 +43,9 @@ class SpeechManager(private val ctx: Context) {
                     val res = engine.setLanguage(Locale("ar"))
                     arabicAvailable = res != TextToSpeech.LANG_MISSING_DATA &&
                         res != TextToSpeech.LANG_NOT_SUPPORTED
+                    if (!arabicAvailable) {
+                        DiagLog.log(ctx, "لا يوجد صوت عربي في محرك قراءة الجهاز")
+                    }
                     ready = arabicAvailable
                     applyRate()
                 }
@@ -79,12 +82,18 @@ class SpeechManager(private val ctx: Context) {
         val say = text
         Thread({
             val out = File(ctx.cacheDir, "ana-salma.mp3")
+            var errMsg = ""
             val ok = try {
                 EdgeSalma.synthesize(say, ratePercent(), out)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                errMsg = e.message ?: "خطأ غير معروف"
                 false
             }
             if (gen != speakGen) return@Thread
+            if (!ok) {
+                DiagLog.log(ctx, "تعذّر الصوت العصبي واستُخدم صوت الجهاز بدلاً منه" +
+                    if (errMsg.isNotBlank()) ": $errMsg" else "")
+            }
             if (ok) {
                 handler.post {
                     if (gen != speakGen) return@post
